@@ -1,0 +1,6 @@
+{
+  "name": "Virtual Internship Office",
+  "description": "Standalone 3D Virtual Internship Office where Junior Business Analyst interns explore a modern workspace, interview AI colleagues via Gemini, and submit an action plan.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
