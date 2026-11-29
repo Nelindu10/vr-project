@@ -14,21 +14,23 @@ export const OFFICE_COLLIDERS: ColliderBox[] = [
   { minX: -8.0, maxX: -2.1, minZ: -1.42, maxZ: -1.18 },
   // Glass conference room right partition top segment (doorway open at z: -3.8 to -1.3)
   { minX: -2.32, maxX: -2.08, minZ: -7.0, maxZ: -3.85 },
-  // Conference table inside meeting room
-  { minX: -6.25, maxX: -3.95, minZ: -4.7, maxZ: -3.5 },
+  // Executive conference table & 6 chairs inside glass meeting room (open walkways all around + wide doorway)
+  { minX: -5.85, maxX: -3.52, minZ: -5.55, maxZ: -2.75 },
+  // Presenting manager Marcus standing near widescreen display
+  { minX: -6.95, maxX: -6.40, minZ: -4.55, maxZ: -3.95 },
 
-  // Sarah's PM Workstation desk
-  { minX: 3.65, maxX: 5.95, minZ: -3.35, maxZ: -2.15 },
+  // North-Right PM Pod (Sarah + Collaborator hot-desk)
+  { minX: 3.65, maxX: 5.95, minZ: -4.65, maxZ: -1.85 },
   // Sarah avatar body
   { minX: 3.05, maxX: 3.65, minZ: -1.95, maxZ: -1.35 },
 
-  // David's Engineering Workstation desk
-  { minX: -6.05, maxX: -3.75, minZ: 2.15, maxZ: 3.25 },
+  // West Back-to-Back Engineering & QA Pod (David + Priya)
+  { minX: -6.05, maxX: -3.75, minZ: 1.92, maxZ: 4.82 },
   // David avatar body
   { minX: -3.75, maxX: -3.15, minZ: 1.75, maxZ: 2.35 },
 
-  // Intern Hot Desk (front right)
-  { minX: 3.7, maxX: 5.9, minZ: 2.3, maxZ: 3.3 },
+  // East Back-to-Back Design & Analytics Pod (Alex + Maya)
+  { minX: 3.55, maxX: 5.85, minZ: 1.92, maxZ: 4.82 },
 
   // Coffee / Espresso + Water Cooler Bar Counter (north-center-right)
   { minX: -0.25, maxX: 2.55, minZ: -7.0, maxZ: -5.85 },

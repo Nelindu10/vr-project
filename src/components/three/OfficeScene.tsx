@@ -3,9 +3,16 @@ import { Canvas } from '@react-three/fiber';
 import { Component, Suspense, useCallback, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import * as THREE from 'three';
+import { BACKGROUND_NPCS } from '../../data/backgroundNpcs';
 import { EMPLOYEE_LIST } from '../../data/employees';
 import { hasWebGLSupport, isSoftwareGl } from '../../scene/webglCapabilities';
-import type { EmployeeId, EmployeeProfile } from '../../types/office';
+import type {
+  BackgroundNpcProfile,
+  EmployeeId,
+  EmployeeProfile,
+  NearbyTarget,
+} from '../../types/office';
+import { BackgroundNpcAvatar } from './BackgroundNpcAvatar';
 import { EmployeeAvatar } from './EmployeeAvatar';
 import { FirstPersonController } from './FirstPersonController';
 import { OfficeEnvironment } from './OfficeEnvironment';
@@ -60,27 +67,35 @@ class EnvironmentErrorBoundary extends Component<
 
 interface OfficeSceneProps {
   activeEmployeeId: EmployeeId | null;
-  nearbyEmployeeId: EmployeeId | null;
-  onNearbyChange: (id: EmployeeId | null) => void;
+  nearbyTarget: NearbyTarget | null;
+  onNearbyChange: (target: NearbyTarget | null) => void;
+  onProximityGreet: (target: NearbyTarget) => void;
   onSelectEmployee: (employee: EmployeeProfile) => void;
+  onSelectBackgroundNpc: (npc: BackgroundNpcProfile) => void;
 }
 
 export function OfficeScene({
   activeEmployeeId,
-  nearbyEmployeeId,
+  nearbyTarget,
   onNearbyChange,
+  onProximityGreet,
   onSelectEmployee,
+  onSelectBackgroundNpc,
 }: OfficeSceneProps) {
   const [webglReady] = useState(() => hasWebGLSupport());
   const [contextLost, setContextLost] = useState(false);
 
   const playerPosRef = useRef(new THREE.Vector3(0.2, 1.65, 4.8));
+  const npcPositionsRef = useRef<Record<string, { x: number; z: number }>>({});
   const isDraggingRef = useRef(false);
+
+  const nearbyEmployeeId = nearbyTarget?.kind === 'employee' ? nearbyTarget.employee.id : null;
+  const nearbyNpcId = nearbyTarget?.kind === 'npc' ? nearbyTarget.npc.id : null;
 
   const handleCreated = useCallback(({ gl }: { gl: THREE.WebGLRenderer }) => {
     gl.outputColorSpace = THREE.SRGBColorSpace;
     gl.toneMapping = THREE.ACESFilmicToneMapping;
-    gl.toneMappingExposure = 1.06;
+    gl.toneMappingExposure = 1.08;
 
     const canvas = gl.domElement;
     canvas.addEventListener('webglcontextlost', (e) => {
@@ -94,10 +109,10 @@ export function OfficeScene({
 
   if (!webglReady || contextLost) {
     return (
-      <div className="w-full h-full flex items-center justify-center bg-slate-100 text-slate-800 p-6">
-        <div className="max-w-md bg-white border border-slate-200 rounded-xl p-6 shadow-sm text-center">
+      <div className="w-full h-full flex items-center justify-center bg-slate-950 text-slate-100 p-6">
+        <div className="max-w-md bg-slate-900 border border-white/15 rounded-xl p-6 shadow-xl text-center">
           <h2 className="text-lg font-semibold mb-2">3D Viewport Unavailable</h2>
-          <p className="text-sm text-slate-600 mb-4">
+          <p className="text-sm text-slate-300 mb-4">
             WebGL rendering could not be initialized in this browser session. You can still interview Sarah and David directly using the buttons below.
           </p>
           <div className="flex items-center justify-center gap-3">
@@ -119,7 +134,7 @@ export function OfficeScene({
   }
 
   return (
-    <div className="w-full h-full relative bg-[#d9e7f5]">
+    <div className="w-full h-full relative bg-[#111827]">
       <Canvas
         shadows={!isSoftwareGl}
         dpr={isSoftwareGl ? 1 : [1, 2]}
@@ -130,8 +145,8 @@ export function OfficeScene({
         }}
         onCreated={handleCreated}
       >
-        <color attach="background" args={['#cfe2f5']} />
-        <fog attach="fog" args={['#dbeafe', 18, 52]} />
+        <color attach="background" args={['#c8daec']} />
+        <fog attach="fog" args={['#cddceb', 15, 48]} />
 
         {/* City HDRI reflections with resilient procedural Lightformer fallback */}
         <EnvironmentErrorBoundary>
@@ -140,17 +155,17 @@ export function OfficeScene({
           </Suspense>
         </EnvironmentErrorBoundary>
 
-        {/* Architectural daylight rig: cool sky hemisphere + warm window sunlight */}
-        <hemisphereLight args={['#e0f2fe', '#c7b299', 0.72]} />
+        {/* Industrial Studio Daylight Rig: cool loft ambient + warm diagonal factory window sunlight */}
+        <hemisphereLight args={['#dbeafe', '#334155', 0.68]} />
         <directionalLight
-          position={[6, 10, -8]}
-          intensity={1.65}
+          position={[-9.5, 9.2, -4.5]}
+          intensity={1.75}
           color="#fff7ed"
           castShadow={!isSoftwareGl}
           shadow-mapSize-width={1024}
           shadow-mapSize-height={1024}
           shadow-camera-near={1}
-          shadow-camera-far={28}
+          shadow-camera-far={30}
           shadow-camera-left={-11}
           shadow-camera-right={11}
           shadow-camera-top={11}
@@ -158,16 +173,17 @@ export function OfficeScene({
           shadow-bias={-0.0005}
           shadow-normalBias={0.02}
         />
-        {/* Soft interior ceiling fill */}
-        <pointLight position={[0, 3.2, 1.5]} intensity={0.65} distance={16} color="#fffaf0" />
-        <pointLight position={[5.5, 2.8, 0.1]} intensity={0.45} distance={10} color="#e0f2fe" />
+        {/* Suspended linear LED studio fill lights */}
+        <pointLight position={[0, 3.0, -0.4]} intensity={0.75} distance={15} color="#f8fafc" />
+        <pointLight position={[-4.8, 3.0, 3.3]} intensity={0.45} distance={10} color="#fffaf0" />
+        <pointLight position={[4.8, 3.0, 3.3]} intensity={0.45} distance={10} color="#e0f2fe" />
 
         {/* Grounded contact shadows on oak floor */}
         <ContactShadows
           position={[0, 0.005, 0]}
-          opacity={0.38}
+          opacity={0.42}
           scale={18}
-          blur={2.2}
+          blur={2.1}
           far={3.5}
           resolution={256}
           frames={1}
@@ -175,11 +191,23 @@ export function OfficeScene({
 
         <FirstPersonController
           playerPosRef={playerPosRef}
+          npcPositionsRef={npcPositionsRef}
           isDraggingRef={isDraggingRef}
           onNearbyChange={onNearbyChange}
+          onProximityGreet={onProximityGreet}
         />
 
-        <OfficeEnvironment />
+        <OfficeEnvironment
+          seatedNpcs={BACKGROUND_NPCS.filter((npc) => npc.mode === 'seated')}
+          meetingNpcs={BACKGROUND_NPCS.filter(
+            (npc) => npc.mode === 'presenting' || npc.mode === 'meeting-seated',
+          )}
+          nearbyNpcId={nearbyNpcId}
+          playerPosRef={playerPosRef}
+          npcPositionsRef={npcPositionsRef}
+          isDraggingRef={isDraggingRef}
+          onSelectBackgroundNpc={onSelectBackgroundNpc}
+        />
 
         {EMPLOYEE_LIST.map((emp) => (
           <EmployeeAvatar
@@ -190,6 +218,19 @@ export function OfficeScene({
             playerPosRef={playerPosRef}
             isDraggingRef={isDraggingRef}
             onSelect={onSelectEmployee}
+          />
+        ))}
+
+        {BACKGROUND_NPCS.filter((npc) => npc.mode === 'walking').map((npc, idx) => (
+          <BackgroundNpcAvatar
+            key={npc.id}
+            profile={npc}
+            index={idx + 3}
+            isNearby={nearbyNpcId === npc.id}
+            playerPosRef={playerPosRef}
+            npcPositionsRef={npcPositionsRef}
+            isDraggingRef={isDraggingRef}
+            onSelect={onSelectBackgroundNpc}
           />
         ))}
       </Canvas>

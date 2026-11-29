@@ -251,6 +251,167 @@ export function createRugTexture(): THREE.CanvasTexture {
   return finalizeColorTexture(canvas, 1, 1);
 }
 
+export function createConferenceRugTexture(): THREE.CanvasTexture {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  // Rich charcoal-slate architectural low-pile carpet
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(0, 0, size, size);
+
+  for (let y = 0; y < size; y += 3) {
+    ctx.fillStyle = y % 6 === 0 ? 'rgba(148, 163, 184, 0.08)' : 'rgba(15, 23, 42, 0.25)';
+    ctx.fillRect(0, y, size, 1.5);
+  }
+  for (let x = 0; x < size; x += 4) {
+    ctx.fillStyle = 'rgba(203, 213, 225, 0.04)';
+    ctx.fillRect(x, 0, 1.5, size);
+  }
+
+  // Subtle geometric border inset
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.24)';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(18, 18, size - 36, size - 36);
+
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(30, 30, size - 60, size - 60);
+
+  return finalizeColorTexture(canvas, 1, 1);
+}
+
+export function createPresentationSlideTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1280;
+  canvas.height = 720;
+  const ctx = canvas.getContext('2d')!;
+
+  // Sleek dark studio presentation slide backdrop
+  const bg = ctx.createLinearGradient(0, 0, 1280, 720);
+  bg.addColorStop(0, '#0b1120');
+  bg.addColorStop(1, '#111c33');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 1280, 720);
+
+  // Subtle top accent bar
+  const bar = ctx.createLinearGradient(0, 0, 1280, 0);
+  bar.addColorStop(0, '#0284c7');
+  bar.addColorStop(0.55, '#14b8a6');
+  bar.addColorStop(1, '#6366f1');
+  ctx.fillStyle = bar;
+  ctx.fillRect(0, 0, 1280, 8);
+
+  // Header
+  ctx.fillStyle = '#38bdf8';
+  ctx.font = 'bold 18px sans-serif';
+  ctx.fillText('SIMULATEHUB CORP  ·  ENGINEERING ALL-HANDS', 54, 54);
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = 'bold 38px sans-serif';
+  ctx.fillText('Q4 Sprint Roadmap & Portal Latency Architecture', 54, 102);
+
+  // Left Card: Sprint Roadmap Timeline
+  ctx.fillStyle = 'rgba(30, 41, 59, 0.72)';
+  ctx.fillRect(54, 138, 720, 326);
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(54, 138, 720, 326);
+
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = 'bold 22px sans-serif';
+  ctx.fillText('Sprint Execution Timeline (Weeks 1 - 4)', 80, 178);
+
+  const phases = [
+    { label: 'W1: Query Profiling', start: 0, len: 0.28, color: '#38bdf8', status: 'DONE' },
+    { label: 'W2: Index on users(email)', start: 0.22, len: 0.34, color: '#14b8a6', status: 'IN PROGRESS' },
+    { label: 'W3: Redis API Cache Layer', start: 0.48, len: 0.32, color: '#818cf8', status: 'NEXT' },
+    { label: 'W4: Load Test & Cutover', start: 0.74, len: 0.24, color: '#f59e0b', status: 'PLANNED' },
+  ];
+  phases.forEach((p, idx) => {
+    const py = 210 + idx * 60;
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '18px sans-serif';
+    ctx.fillText(p.label, 80, py + 24);
+
+    // Track
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(340, py + 4, 396, 28);
+    // Bar
+    ctx.fillStyle = p.color;
+    ctx.fillRect(340 + p.start * 396, py + 4, p.len * 396, 28);
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillText(p.status, 348 + p.start * 396, py + 22);
+  });
+
+  // Right Card: Target Architecture Diagram
+  ctx.fillStyle = 'rgba(30, 41, 59, 0.72)';
+  ctx.fillRect(796, 138, 430, 326);
+  ctx.strokeStyle = 'rgba(20, 184, 166, 0.3)';
+  ctx.strokeRect(796, 138, 430, 326);
+
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = 'bold 22px sans-serif';
+  ctx.fillText('Target System Topology', 822, 178);
+
+  const nodes = [
+    { y: 206, title: 'Edge API Gateway', sub: 'Rate limit + JWT Auth', c: '#38bdf8' },
+    { y: 292, title: 'Redis Cluster Cache', sub: 'p95 Hit Ratio > 92%', c: '#14b8a6' },
+    { y: 378, title: 'PostgreSQL Read/Write', sub: 'Composite Index on users', c: '#818cf8' },
+  ];
+  nodes.forEach((n, idx) => {
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(826, n.y, 370, 62);
+    ctx.fillStyle = n.c;
+    ctx.fillRect(826, n.y, 6, 62);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 18px sans-serif';
+    ctx.fillText(n.title, 846, n.y + 27);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '15px monospace';
+    ctx.fillText(n.sub, 846, n.y + 49);
+
+    if (idx < 2) {
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(1011, n.y + 62);
+      ctx.lineTo(1011, n.y + 86);
+      ctx.stroke();
+    }
+  });
+
+  // Bottom KPI Metrics Strip
+  const metrics = [
+    { k: 'Current Login p95', v: '4.28 s', c: '#f87171' },
+    { k: 'Post-Fix Target', v: '< 260 ms', c: '#34d399' },
+    { k: 'DB CPU Reduction', v: '-68 %', c: '#38bdf8' },
+    { k: 'Sprint Velocity', v: '42 pts', c: '#fbbf24' },
+  ];
+  metrics.forEach((m, idx) => {
+    const mx = 54 + idx * 298;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+    ctx.fillRect(mx, 492, 278, 168);
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
+    ctx.strokeRect(mx, 492, 278, 168);
+    ctx.fillStyle = m.c;
+    ctx.fillRect(mx, 492, 278, 5);
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '18px sans-serif';
+    ctx.fillText(m.k, mx + 24, 542);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 46px sans-serif';
+    ctx.fillText(m.v, mx + 24, 608);
+  });
+
+  return finalizeColorTexture(canvas, 1, 1);
+}
+
 export function createMonitorTexture(variant: 'pm' | 'eng' | 'secondary'): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 1024;
@@ -431,51 +592,192 @@ export function createMonitorTexture(variant: 'pm' | 'eng' | 'secondary'): THREE
 
 export function createWhiteboardTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = 512;
+  canvas.width = 1280;
+  canvas.height = 640;
   const ctx = canvas.getContext('2d')!;
 
   ctx.fillStyle = '#f8fafc';
-  ctx.fillRect(0, 0, 1024, 512);
+  ctx.fillRect(0, 0, 1280, 640);
 
   // Subtle architectural grid dots
   ctx.fillStyle = 'rgba(148, 163, 184, 0.35)';
-  for (let x = 32; x < 1000; x += 32) {
-    for (let y = 32; y < 490; y += 32) {
+  for (let x = 28; x < 1260; x += 28) {
+    for (let y = 28; y < 620; y += 28) {
       ctx.fillRect(x, y, 2, 2);
     }
   }
 
+  // Title header
   ctx.fillStyle = '#0f172a';
-  ctx.font = 'bold 38px sans-serif';
-  ctx.fillText('Q4 Client Portal Latency Sprint', 48, 82);
+  ctx.font = 'bold 34px sans-serif';
+  ctx.fillText('SYSTEM ARCHITECTURE & LATENCY ROOT-CAUSE BOARD', 46, 68);
 
-  ctx.strokeStyle = '#2563eb';
-  ctx.lineWidth = 5;
+  ctx.strokeStyle = '#0284c7';
+  ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.moveTo(48, 104);
-  ctx.lineTo(590, 104);
+  ctx.moveTo(46, 86);
+  ctx.lineTo(880, 86);
   ctx.stroke();
 
-  ctx.fillStyle = '#334155';
-  ctx.font = '26px sans-serif';
-  ctx.fillText('• Symptom: Slow Login & Checkout (> 4.2s p95)', 56, 172);
-  ctx.fillText('• Stakeholders: Sarah (PM) + David (Systems Eng)', 56, 224);
-  ctx.fillText('• Deliverable: Root Cause Summary + Action Plan', 56, 276);
+  // System Architecture Diagram Boxes
+  const drawArchBox = (
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    border: string,
+    fill: string,
+    title: string,
+    sub: string,
+  ) => {
+    ctx.fillStyle = fill;
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(x, y, w, h);
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 21px sans-serif';
+    ctx.fillText(title, x + 16, y + 36);
+    ctx.fillStyle = '#475569';
+    ctx.font = '16px monospace';
+    ctx.fillText(sub, x + 16, y + 66);
+  };
 
-  // Sticky notes
-  ctx.fillStyle = '#fef08a';
-  ctx.fillRect(720, 140, 220, 130);
-  ctx.fillStyle = '#bfdbfe';
-  ctx.fillRect(748, 294, 220, 120);
+  const drawArrow = (x1: number, y1: number, x2: number, y2: number, color: string) => {
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - 14 * Math.cos(ang - 0.4), y2 - 14 * Math.sin(ang - 0.4));
+    ctx.lineTo(x2 - 14 * Math.cos(ang + 0.4), y2 - 14 * Math.sin(ang + 0.4));
+    ctx.closePath();
+    ctx.fill();
+  };
 
+  drawArchBox(54, 150, 210, 92, '#2563eb', '#eff6ff', 'Client Portal', 'Login + Checkout UI');
+  drawArrow(264, 196, 336, 196, '#334155');
+
+  drawArchBox(340, 150, 230, 92, '#0284c7', '#f0f9ff', 'API Gateway', 'p95: 4.28s (TIMEOUT)');
+  drawArrow(570, 180, 650, 150, '#dc2626');
+  drawArrow(570, 214, 650, 290, '#d97706');
+
+  drawArchBox(654, 112, 260, 88, '#dc2626', '#fef2f2', 'PostgreSQL DB', 'users table: SEQ SCAN');
+  drawArchBox(654, 250, 260, 88, '#059669', '#ecfdf5', 'Redis API Cache', 'Status: MISSING / OFF');
+
+  // Bullet takeaways
   ctx.fillStyle = '#1e293b';
   ctx.font = 'bold 22px sans-serif';
-  ctx.fillText('Inspect SQL +', 748, 194);
-  ctx.fillText('API Traces', 748, 226);
-  ctx.fillText('Submit Plan', 776, 362);
+  ctx.fillText('Sprint Investigation Notes:', 54, 400);
+  ctx.fillStyle = '#334155';
+  ctx.font = '21px sans-serif';
+  ctx.fillText('1. Add composite index & optimize queries on users table', 64, 442);
+  ctx.fillText('2. Enable Redis response caching on auth & checkout APIs', 64, 480);
+  ctx.fillText('3. Target: reduce p95 latency from 4.2s -> < 280ms', 64, 518);
+
+  // Colorful Sticky Notes on the right
+  const notes = [
+    { x: 970, y: 112, w: 230, h: 126, bg: '#fef08a', rot: -0.03, l1: 'ASK DAVID', l2: 'Check SQL EXPLAIN' },
+    { x: 990, y: 268, w: 230, h: 126, bg: '#bae6fd', rot: 0.025, l1: 'API CACHE', l2: 'TTL 60s on session' },
+    { x: 965, y: 425, w: 235, h: 126, bg: '#fbcfe8', rot: -0.02, l1: 'SARAH REVIEW', l2: 'Submit Action Plan!' },
+  ];
+
+  notes.forEach((n) => {
+    ctx.save();
+    ctx.translate(n.x + n.w / 2, n.y + n.h / 2);
+    ctx.rotate(n.rot);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
+    ctx.fillRect(-n.w / 2 + 5, -n.h / 2 + 6, n.w, n.h);
+    ctx.fillStyle = n.bg;
+    ctx.fillRect(-n.w / 2, -n.h / 2, n.w, n.h);
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 22px sans-serif';
+    ctx.fillText(n.l1, -n.w / 2 + 20, -10);
+    ctx.fillStyle = '#334155';
+    ctx.font = '19px sans-serif';
+    ctx.fillText(n.l2, -n.w / 2 + 20, 26);
+    ctx.restore();
+  });
 
   return finalizeColorTexture(canvas, 1, 1);
+}
+
+export function createPlaidTexture(
+  baseHex = '#1e3a5f',
+  stripe1Hex = '#0f766e',
+  stripe2Hex = '#e2e8f0',
+): THREE.CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = baseHex;
+  ctx.fillRect(0, 0, size, size);
+
+  const step = 32;
+  for (let i = 0; i < size; i += step) {
+    ctx.fillStyle = stripe1Hex;
+    ctx.globalAlpha = 0.45;
+    ctx.fillRect(i, 0, 10, size);
+    ctx.fillRect(0, i, size, 10);
+
+    ctx.fillStyle = stripe2Hex;
+    ctx.globalAlpha = 0.25;
+    ctx.fillRect(i + 15, 0, 3, size);
+    ctx.fillRect(0, i + 15, size, 3);
+  }
+  ctx.globalAlpha = 1;
+
+  return finalizeColorTexture(canvas, 2, 2);
+}
+
+export function createKnitTexture(baseHex = '#475569'): THREE.CanvasTexture {
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = baseHex;
+  ctx.fillRect(0, 0, size, size);
+
+  for (let y = 0; y < size; y += 6) {
+    for (let x = 0; x < size; x += 6) {
+      ctx.fillStyle = (x + y) % 12 === 0 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.1)';
+      ctx.fillRect(x, y, 4, 4);
+    }
+  }
+
+  return finalizeColorTexture(canvas, 3, 3);
+}
+
+export function createAcousticFabricTexture(): THREE.CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(0, 0, size, size);
+
+  for (let y = 0; y < size; y += 4) {
+    ctx.fillStyle = y % 8 === 0 ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.16)';
+    ctx.fillRect(0, y, size, 2);
+  }
+  for (let x = 0; x < size; x += 4) {
+    ctx.fillStyle = 'rgba(255,255,255,0.04)';
+    ctx.fillRect(x, 0, 1, size);
+  }
+
+  return finalizeColorTexture(canvas, 3, 1);
 }
 
 export function createWallArtTexture(variant: 'bauhaus' | 'horizon' = 'bauhaus'): THREE.CanvasTexture {
@@ -583,3 +885,35 @@ export function createBuildingFacadeTexture(tone: 'cool' | 'warm' = 'cool'): THR
 
   return finalizeColorTexture(canvas, 1, 1);
 }
+
+let cachedCorporateFabricTex: THREE.CanvasTexture | null = null;
+
+export function getCorporateFabricTexture(): THREE.CanvasTexture {
+  if (cachedCorporateFabricTex) {
+    return cachedCorporateFabricTex;
+  }
+
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  // Neutral near-white base so material.color renders true tailored corporate hues
+  ctx.fillStyle = '#eef1f5';
+  ctx.fillRect(0, 0, size, size);
+
+  // Fine suiting / oxford twill micro-weave
+  for (let y = 0; y < size; y += 4) {
+    ctx.fillStyle = y % 8 === 0 ? 'rgba(255, 255, 255, 0.25)' : 'rgba(15, 23, 42, 0.045)';
+    ctx.fillRect(0, y, size, 2);
+  }
+  for (let x = 0; x < size; x += 4) {
+    ctx.fillStyle = x % 8 === 0 ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.035)';
+    ctx.fillRect(x, 0, 2, size);
+  }
+
+  cachedCorporateFabricTex = finalizeColorTexture(canvas, 4, 4);
+  return cachedCorporateFabricTex;
+}
+

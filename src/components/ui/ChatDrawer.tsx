@@ -40,7 +40,8 @@ export function ChatDrawer({
   useEffect(() => {
     if (employee) {
       setDraft('');
-      if (employee.id !== 'sarah') {
+      setPlanText('');
+      if (employee.id !== 'sarah' && employee.id !== 'chloe') {
         setPlanOpen(false);
       }
     }
@@ -51,6 +52,8 @@ export function ChatDrawer({
   }
 
   const isSarah = employee.id === 'sarah';
+  const isChloe = employee.id === 'chloe';
+  const hasEvaluatorForm = isSarah || isChloe;
   const showQuickPrompts = messages.length <= 2 && !isSending;
 
   const handleSend = (e: React.FormEvent) => {
@@ -71,20 +74,20 @@ export function ChatDrawer({
   return (
     <aside
       aria-label={`Chat with ${employee.label}`}
-      className="fixed top-0 right-0 z-30 h-full w-full sm:w-[430px] bg-white border-l border-slate-200 shadow-2xl flex flex-col"
+      className="fixed top-0 right-0 z-30 h-full w-full sm:w-[430px] bg-slate-900/85 backdrop-blur-xl border-l border-cyan-400/25 text-white shadow-2xl flex flex-col"
     >
       {/* Header */}
-      <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3 bg-white shrink-0">
+      <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <div
-            className="w-10 h-10 rounded-xl flex items-center justify-center text-white text-sm font-bold shrink-0"
+            className="w-10 h-10 rounded-xl flex items-center justify-center text-white text-sm font-bold shrink-0 ring-1 ring-white/20"
             style={{ backgroundColor: employee.accentHex }}
           >
             {employee.initials}
           </div>
           <div className="min-w-0">
-            <h2 className="text-base font-bold text-slate-900 truncate">{employee.name}</h2>
-            <p className="text-xs text-slate-500 truncate">{employee.role}</p>
+            <h2 className="text-base font-bold text-white truncate">{employee.name}</h2>
+            <p className="text-xs text-slate-300 truncate">{employee.role}</p>
           </div>
         </div>
 
@@ -92,14 +95,14 @@ export function ChatDrawer({
           type="button"
           onClick={onClose}
           aria-label="Close chat panel"
-          className="w-10 h-10 rounded-lg flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+          className="w-10 h-10 rounded-lg flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
         >
           <X className="w-5 h-5" />
         </button>
       </div>
 
       {/* Scrollable Chat Messages */}
-      <div className="flex-1 overflow-y-auto chat-scroll px-5 py-4 space-y-3 bg-slate-50/70">
+      <div className="flex-1 overflow-y-auto chat-scroll px-5 py-4 space-y-3">
         {messages.map((msg) => {
           const isUser = msg.role === 'user';
           return (
@@ -110,8 +113,8 @@ export function ChatDrawer({
               <div
                 className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed select-text ${
                   isUser
-                    ? 'bg-slate-900 text-white rounded-br-sm'
-                    : 'bg-white text-slate-800 border border-slate-200 rounded-bl-sm shadow-xs'
+                    ? 'bg-cyan-500/25 border border-cyan-400/35 text-white rounded-br-sm'
+                    : 'bg-white/10 border border-white/10 text-slate-100 rounded-bl-sm'
                 }`}
               >
                 {msg.text}
@@ -125,28 +128,28 @@ export function ChatDrawer({
 
         {isSending && (
           <div className="flex items-start">
-            <div className="bg-white border border-slate-200 rounded-2xl rounded-bl-sm px-4 py-2.5 text-sm text-slate-500 shadow-xs">
+            <div className="bg-white/10 border border-white/10 rounded-2xl rounded-bl-sm px-4 py-2.5 text-sm text-slate-300">
               {employee.name} is typing...
             </div>
           </div>
         )}
 
         {errorMessage && (
-          <div className="rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+          <div className="rounded-lg bg-red-500/20 border border-red-400/40 px-3 py-2 text-xs text-red-200">
             {errorMessage}
           </div>
         )}
 
         {showQuickPrompts && (
           <div className="pt-2 space-y-1.5">
-            <p className="text-[11px] font-medium text-slate-500">Suggested questions</p>
+            <p className="text-[11px] font-medium text-slate-400">Suggested questions</p>
             <div className="flex flex-wrap gap-1.5">
               {employee.quickPrompts.map((prompt) => (
                 <button
                   key={prompt}
                   type="button"
                   onClick={() => onSendMessage(prompt)}
-                  className="text-left text-xs px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:border-slate-400 hover:bg-slate-50 transition-colors cursor-pointer"
+                  className="text-left text-xs px-3 py-1.5 rounded-lg bg-white/5 border border-white/15 text-slate-200 hover:border-cyan-400/50 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
                 >
                   {prompt}
                 </button>
@@ -158,16 +161,16 @@ export function ChatDrawer({
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Sarah's Submit Final Action Plan Section */}
-      {isSarah && (
-        <div className="border-t border-slate-200 bg-white px-5 py-3 shrink-0">
+      {/* Sarah's Day 1 Action Plan / Chloe's Day 2 Sprint Backlog Summary Section */}
+      {hasEvaluatorForm && (
+        <div className="border-t border-white/10 px-5 py-3 shrink-0 bg-slate-950/35">
           {planResult?.passed ? (
-            <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 space-y-1.5">
-              <div className="flex items-center gap-2 text-emerald-800 font-bold text-sm tabular-nums">
+            <div className="rounded-xl bg-emerald-500/15 border border-emerald-400/35 p-3.5 space-y-1.5">
+              <div className="flex items-center gap-2 text-emerald-300 font-bold text-sm tabular-nums">
                 <Award className="w-4 h-4 shrink-0" />
                 <span>Task Completed! Score: {planResult.score}/100</span>
               </div>
-              <p className="text-xs text-emerald-700 leading-relaxed select-text">
+              <p className="text-xs text-emerald-100/90 leading-relaxed select-text">
                 {planResult.feedback}
               </p>
             </div>
@@ -176,41 +179,47 @@ export function ChatDrawer({
               <button
                 type="button"
                 onClick={() => setPlanOpen((prev) => !prev)}
-                className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg border border-blue-200 bg-blue-50/70 hover:bg-blue-50 text-blue-900 text-xs font-semibold transition-colors cursor-pointer"
+                className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg border border-cyan-400/30 bg-cyan-500/15 hover:bg-cyan-500/20 text-cyan-100 text-xs font-semibold transition-colors cursor-pointer"
               >
                 <span className="inline-flex items-center gap-2">
-                  <ClipboardCheck className="w-4 h-4 text-blue-600" />
-                  Submit Final Action Plan
+                  <ClipboardCheck className="w-4 h-4 text-cyan-300" />
+                  {isChloe ? 'Submit Sprint Backlog Summary' : 'Submit Final Action Plan'}
                 </span>
-                <span className="text-blue-600">{planOpen ? 'Hide' : 'Open Form'}</span>
+                <span className="text-cyan-300">{planOpen ? 'Hide' : 'Open Form'}</span>
               </button>
 
               {planOpen && (
                 <form onSubmit={handlePlanSubmit} className="mt-3 space-y-2.5">
                   <label
                     htmlFor="action-plan-input"
-                    className="block text-xs font-medium text-slate-700"
+                    className="block text-xs font-medium text-slate-200"
                   >
-                    Summarize the root causes and your recommended fixes:
+                    {isChloe
+                      ? 'Summarize your prioritized user stories (P0 vs deferred P1), sprint scope, and acceptance criteria:'
+                      : 'Summarize the root causes and your recommended fixes:'}
                   </label>
                   <textarea
                     id="action-plan-input"
                     rows={3}
                     value={planText}
                     onChange={(e) => setPlanText(e.target.value)}
-                    placeholder="Example: Optimize slow SQL queries/indexes on the users table and implement API response caching for login and checkout endpoints."
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none"
+                    placeholder={
+                      isChloe
+                        ? 'Example: P0 Must-Have: US-101 Fast Login (users table index, p95 < 300ms) and US-102 Checkout Caching (Redis 60s TTL, >=85% cache hit). Defer US-103 Profile Themes (P1).'
+                        : 'Example: Optimize slow SQL queries/indexes on the users table and implement API response caching for login and checkout endpoints.'
+                    }
+                    className="w-full rounded-lg bg-slate-950/70 border border-white/15 px-3 py-2 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-400/60 focus:border-cyan-400/60 resize-none"
                   />
 
                   {planResult && !planResult.passed && (
-                    <div className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800 select-text">
+                    <div className="rounded-lg bg-amber-500/15 border border-amber-400/35 px-3 py-2 text-xs text-amber-200 select-text">
                       <span className="font-semibold">Needs revision ({planResult.score}/100): </span>
                       {planResult.feedback}
                     </div>
                   )}
 
                   {planError && (
-                    <div className="rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+                    <div className="rounded-lg bg-red-500/20 border border-red-400/40 px-3 py-2 text-xs text-red-200">
                       {planError}
                     </div>
                   )}
@@ -219,10 +228,16 @@ export function ChatDrawer({
                     <button
                       type="submit"
                       disabled={isEvaluatingPlan || planText.trim().length < 10}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs font-semibold transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed text-slate-950 text-xs font-semibold transition-colors cursor-pointer"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>{isEvaluatingPlan ? 'Evaluating...' : 'Submit Action Plan'}</span>
+                      <span>
+                        {isEvaluatingPlan
+                          ? 'Evaluating...'
+                          : isChloe
+                            ? 'Submit Backlog Summary'
+                            : 'Submit Action Plan'}
+                      </span>
                     </button>
                   </div>
                 </form>
@@ -235,7 +250,7 @@ export function ChatDrawer({
       {/* Message Input Composer */}
       <form
         onSubmit={handleSend}
-        className="px-5 py-3.5 border-t border-slate-200 bg-white flex items-center gap-2 shrink-0"
+        className="px-5 py-3.5 border-t border-white/10 bg-slate-950/45 flex items-center gap-2 shrink-0"
       >
         <input
           ref={inputRef}
@@ -244,13 +259,13 @@ export function ChatDrawer({
           onChange={(e) => setDraft(e.target.value)}
           placeholder={`Message ${employee.name}...`}
           disabled={isSending}
-          className="flex-1 h-10 px-3.5 rounded-lg border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-slate-900 disabled:bg-slate-50"
+          className="flex-1 h-10 px-3.5 rounded-lg bg-slate-950/65 border border-white/15 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-400/60 focus:border-cyan-400/60 disabled:opacity-60"
         />
         <button
           type="submit"
           disabled={isSending || !draft.trim()}
           aria-label="Send message"
-          className="h-10 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-sm font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+          className="h-10 px-4 rounded-lg bg-cyan-500 hover:bg-cyan-400 disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed text-slate-950 text-sm font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
         >
           <Send className="w-4 h-4" />
           <span>Send</span>

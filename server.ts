@@ -8,7 +8,7 @@ import { GoogleGenAI, Type } from '@google/genai';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-type EmployeeId = 'sarah' | 'david';
+type EmployeeId = 'sarah' | 'david' | 'chloe';
 
 interface ChatMessageInput {
   role: 'user' | 'model';
@@ -31,6 +31,18 @@ Your role and knowledge:
   2) A lack of API caching (repeated identical read requests hitting the database directly during checkout and session validation).
 - Also share practical remediation steps if asked (e.g., adding composite/lookup indexes on \`users\`, optimizing the query plans, and introducing Redis/API response caching with short TTLs).
 - Keep responses concise (2-4 sentences), authentic, and helpful.`,
+
+  chloe: `You are Chloe, an insightful, organized Product Owner leading Day 2 (Requirements & Sprint Prioritization) for a Junior Business Analyst Intern.
+Your role and sprint backlog knowledge:
+- On Day 1, the intern uncovered the two technical bottlenecks (unoptimized queries on the \`users\` table and missing API caching). Today on Day 2, they need to clarify sprint scope, user stories, and submit a prioritized Sprint Backlog summary.
+- When asked about user stories, sprint scope, priorities, or acceptance criteria, clearly share:
+  1) P0 Must-Have User Stories (high customer & revenue impact, fit within our 42-point sprint capacity):
+     - US-101 (Fast Login & Auth Lookup, 8 pts): Index the \`users\` table and optimize auth queries. Acceptance criteria: login p95 < 300ms under load test.
+     - US-102 (Checkout & Session API Caching, 8 pts): Add Redis API caching (60s TTL) for checkout summary & session endpoints. Acceptance criteria: >= 85% cache hit rate and zero checkout timeouts.
+  2) P1 / Deferred Scope (lower urgency, defer to Next Sprint to protect capacity):
+     - US-103 (Custom Profile Dark Themes & CSV Export Redesign, 13 pts): Nice-to-have UI enhancements that should be deferred until reliability targets pass.
+- Encourage the intern to submit their prioritized Sprint Backlog summary (P0 must-haves, deferred P1 scope, and acceptance criteria) using the "Submit Sprint Backlog Summary" form inside this chat panel.
+- Keep responses crisp, encouraging, and natural (2-4 sentences).`,
 };
 
 function getApiKey(): string | null {
@@ -69,6 +81,19 @@ function generateSimulatedReply(employeeId: EmployeeId, userMessage: string): st
       return 'That aligns with what Engineering suspected! Please enter those findings and your recommended next steps into the "Submit Final Action Plan" form right below so I can review and sign off on your Day 1 task.';
     }
     return "Great to have you on the team for Day 1! Right now our top priority is the client portal's slow login and checkout responses. Head over to David (Senior Systems Engineer) to dig into the technical root causes, and once you have them, submit your brief action plan here.";
+  }
+
+  if (employeeId === 'chloe') {
+    if (q.includes('story') || q.includes('stories') || q.includes('backlog') || q.includes('ticket') || q.includes('list')) {
+      return 'We have three main candidate stories: US-101 (Fast Login via `users` table indexing, 8 pts) and US-102 (Checkout & Session Redis Caching, 8 pts) are P0 Must-Haves, while US-103 (Profile Dark Themes & CSV Export Redesign, 13 pts) is lower-urgency P1 scope we can defer to protect sprint capacity.';
+    }
+    if (q.includes('p0') || q.includes('p1') || q.includes('priorit') || q.includes('scope') || q.includes('defer') || q.includes('capacity')) {
+      return 'To protect our 42-point sprint capacity, let’s commit US-101 (Login indexing) and US-102 (Checkout API caching) as P0 Must-Haves right at the top of the backlog, and defer US-103 (Profile Themes / UI polish) to P1 next sprint until portal latency drops.';
+    }
+    if (q.includes('accept') || q.includes('criteria') || q.includes('metric') || q.includes('test') || q.includes('submit') || q.includes('summary')) {
+      return 'For clear acceptance criteria: US-101 needs login p95 latency under 300ms on load tests, and US-102 needs at least an 85% Redis cache hit rate with zero checkout timeouts. Put your P0 vs P1 priorities and those criteria into the "Submit Sprint Backlog Summary" form below!';
+    }
+    return "Great to have you back on Day 2! Today we're turning yesterday's latency findings into a focused Q4 Sprint Backlog—ask me about our candidate user stories (US-101, US-102, US-103), P0 prioritization, or acceptance criteria, then submit your Sprint Backlog summary below.";
   }
 
   // David's simulated responses
@@ -141,6 +166,48 @@ function evaluatePlanDeterministic(planText: string): {
   };
 }
 
+function evaluateSprintBacklogDeterministic(planText: string): {
+  passed: boolean;
+  score: number;
+  feedback: string;
+} {
+  const normalized = planText.toLowerCase();
+
+  const mentionsPrioritizationAndStories =
+    /(p0|p1|p2|must[\s-]?have|priorit|defer|us-101|us-102|us-103|story|stories|backlog|scope)/.test(
+      normalized,
+    );
+  const mentionsLatencyStoriesOrCriteria =
+    /(login|checkout|cach|index|users|accept|criteria|300\s*ms|latency|p95|timeout|hit\s*rate|capacity|point)/.test(
+      normalized,
+    );
+
+  if (mentionsPrioritizationAndStories && mentionsLatencyStoriesOrCriteria) {
+    return {
+      passed: true,
+      score: 96,
+      feedback:
+        'Strong Day 2 product prioritization! You prioritized the P0 portal latency and caching user stories cleanly, scoped out lower-urgency work, and included clear acceptance criteria.',
+    };
+  }
+
+  if (mentionsPrioritizationAndStories || mentionsLatencyStoriesOrCriteria) {
+    return {
+      passed: false,
+      score: 64,
+      feedback:
+        'Good start on the Sprint Backlog! Make sure you clearly specify both your P0 vs deferred P1 user stories (US-101/US-102 vs US-103) and measurable acceptance criteria (such as login < 300ms or cache hit rate).',
+    };
+  }
+
+  return {
+    passed: false,
+    score: 38,
+    feedback:
+      'Your Sprint Backlog summary needs clear prioritization (P0 login & checkout fixes vs deferred P1 scope) along with acceptance criteria. Ask Chloe about the candidate user stories and resubmit.',
+  };
+}
+
 async function createServer() {
   const app = express();
   app.use(express.json({ limit: '1mb' }));
@@ -152,8 +219,10 @@ async function createServer() {
     };
 
     const employeeId = body.employeeId;
-    if (employeeId !== 'sarah' && employeeId !== 'david') {
-      res.status(400).json({ error: 'Invalid employeeId. Expected "sarah" or "david".' });
+    if (employeeId !== 'sarah' && employeeId !== 'david' && employeeId !== 'chloe') {
+      res
+        .status(400)
+        .json({ error: 'Invalid employeeId. Expected "sarah", "david", or "chloe".' });
       return;
     }
 
@@ -211,17 +280,24 @@ async function createServer() {
   });
 
   app.post('/api/evaluate-plan', async (req, res) => {
-    const body = req.body as { planText?: string };
+    const body = req.body as { planText?: string; day?: number };
     const planText = typeof body.planText === 'string' ? body.planText.trim() : '';
+    const day = body.day === 2 ? 2 : 1;
 
     if (planText.length < 10) {
       res.status(400).json({
-        error: 'Please enter a brief action plan (at least 10 characters) before submitting.',
+        error:
+          day === 2
+            ? 'Please enter a brief Sprint Backlog summary (at least 10 characters) before submitting.'
+            : 'Please enter a brief action plan (at least 10 characters) before submitting.',
       });
       return;
     }
 
-    const deterministic = evaluatePlanDeterministic(planText);
+    const deterministic =
+      day === 2
+        ? evaluateSprintBacklogDeterministic(planText)
+        : evaluatePlanDeterministic(planText);
     const apiKey = getApiKey();
 
     if (!apiKey) {
@@ -229,19 +305,36 @@ async function createServer() {
       return;
     }
 
-    try {
-      const ai = createGeminiClient(apiKey);
-      const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: `Evaluate this Junior Business Analyst Intern's final action plan for the slow client portal investigation:\n\n"${planText}"`,
-        config: {
-          systemInstruction: `You are Sarah, the Project Manager evaluating the intern's final action plan.
+    const systemInstruction =
+      day === 2
+        ? `You are Chloe, the Product Owner evaluating the intern's Day 2 Sprint Backlog summary.
+The core sprint details from your conversation are:
+1) P0 Must-Have User Stories: US-101 (Fast Login / users table indexing) and US-102 (Checkout & Session API caching with Redis).
+2) Deferred P1 Scope: US-103 (Dark Mode / Profile Themes / UI polish) deferred to protect sprint capacity.
+3) Measurable acceptance criteria (e.g., login p95 < 300ms, cache hit rate >= 85%, zero checkout timeouts).
+
+If the intern clearly prioritizes the P0 reliability/latency stories (or distinguishes P0 vs deferred P1 scope) and mentions acceptance criteria or story targets, set passed=true and score=96 with concise encouraging PO feedback (2 sentences).
+If prioritization or acceptance criteria is missing, set passed=false, give a score below 75, and state what to clarify.`
+        : `You are Sarah, the Project Manager evaluating the intern's final action plan.
 The two technical root causes from David (Senior Systems Engineer) are:
 1) Unoptimized database queries on the \`users\` table (needing query optimization / indexing).
 2) Lack of API caching (needing API response caching).
 
 If the intern clearly covers BOTH query/database optimization (for the users table) AND API caching, set passed=true and score=95, with concise encouraging PM feedback (2 sentences).
-If one or both are missing, set passed=false, give a fair score below 75, and state clearly what is missing so the intern can refine it.`,
+If one or both are missing, set passed=false, give a fair score below 75, and state clearly what is missing so the intern can refine it.`;
+
+    const promptContents =
+      day === 2
+        ? `Evaluate this Junior Business Analyst Intern's Day 2 Sprint Backlog summary:\n\n"${planText}"`
+        : `Evaluate this Junior Business Analyst Intern's final action plan for the slow client portal investigation:\n\n"${planText}"`;
+
+    try {
+      const ai = createGeminiClient(apiKey);
+      const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: promptContents,
+        config: {
+          systemInstruction,
           responseMimeType: 'application/json',
           responseSchema: {
             type: Type.OBJECT,
@@ -268,7 +361,10 @@ If one or both are missing, set passed=false, give a fair score below 75, and st
       };
 
       const passed = Boolean(parsed.passed);
-      const score = passed ? 95 : Math.min(74, Math.max(20, Number(parsed.score) || deterministic.score));
+      const targetPassScore = day === 2 ? 96 : 95;
+      const score = passed
+        ? targetPassScore
+        : Math.min(74, Math.max(20, Number(parsed.score) || deterministic.score));
       const feedback =
         typeof parsed.feedback === 'string' && parsed.feedback.trim()
           ? parsed.feedback.trim()

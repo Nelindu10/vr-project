@@ -1,14 +1,17 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { BACKGROUND_NPCS } from '../../data/backgroundNpcs';
 import { EMPLOYEE_LIST } from '../../data/employees';
 import { resolvePlayerMovement } from '../../scene/officeCollision';
-import type { EmployeeId } from '../../types/office';
+import type { NearbyTarget } from '../../types/office';
 
 interface FirstPersonControllerProps {
   playerPosRef: React.MutableRefObject<THREE.Vector3>;
+  npcPositionsRef: React.MutableRefObject<Record<string, { x: number; z: number }>>;
   isDraggingRef: React.MutableRefObject<boolean>;
-  onNearbyChange: (employeeId: EmployeeId | null) => void;
+  onNearbyChange: (target: NearbyTarget | null) => void;
+  onProximityGreet: (target: NearbyTarget) => void;
 }
 
 const _forward = new THREE.Vector3();
@@ -18,12 +21,17 @@ const _euler = new THREE.Euler(0, 0, 0, 'YXZ');
 
 const EYE_HEIGHT = 1.65;
 const WALK_SPEED = 4.1;
-const NEARBY_THRESHOLD = 4.2;
+const EMPLOYEE_NEARBY_THRESHOLD = 3.8;
+const NPC_NEARBY_THRESHOLD = 2.85;
+const GREETING_ENTER_RADIUS = 2.6;
+const GREETING_EXIT_RADIUS = 2.95;
 
 export function FirstPersonController({
   playerPosRef,
+  npcPositionsRef,
   isDraggingRef,
   onNearbyChange,
+  onProximityGreet,
 }: FirstPersonControllerProps) {
   const { camera, gl } = useThree();
 
@@ -37,7 +45,8 @@ export function FirstPersonController({
   const pointerDownRef = useRef(false);
   const lastPointerRef = useRef({ x: 0, y: 0 });
   const dragAccumRef = useRef(0);
-  const lastNearbyRef = useRef<EmployeeId | null>(null);
+  const lastNearbyKeyRef = useRef<string | null>(null);
+  const insideGreetingRadiusRef = useRef<Set<string>>(new Set());
   const walkCycleRef = useRef(0);
 
   // Initialize camera spawn position facing the office & feature wall/skyline
@@ -216,22 +225,74 @@ export function FirstPersonController({
       clampedDelta,
     );
 
-    // Proximity check to employees
-    let closestId: EmployeeId | null = null;
-    let closestDist = NEARBY_THRESHOLD;
+    // Proximity check to Sarah, David, and all background coworkers + 2.6-unit voice greeting entry
+    let closestTarget: NearbyTarget | null = null;
+    let closestDist = Infinity;
+    let newlyEnteredTarget: NearbyTarget | null = null;
+    let newlyEnteredDist = Infinity;
+
     for (const emp of EMPLOYEE_LIST) {
       const dx = playerPosRef.current.x - emp.position[0];
       const dz = playerPosRef.current.z - emp.position[2];
       const dist = Math.hypot(dx, dz);
-      if (dist < closestDist) {
+      if (dist < EMPLOYEE_NEARBY_THRESHOLD && dist < closestDist) {
         closestDist = dist;
-        closestId = emp.id;
+        closestTarget = { kind: 'employee', employee: emp };
+      }
+
+      const greetKey = `employee:${emp.id}`;
+      if (insideGreetingRadiusRef.current.has(greetKey)) {
+        if (dist > GREETING_EXIT_RADIUS) {
+          insideGreetingRadiusRef.current.delete(greetKey);
+        }
+      } else if (dist <= GREETING_ENTER_RADIUS) {
+        insideGreetingRadiusRef.current.add(greetKey);
+        if (dist < newlyEnteredDist) {
+          newlyEnteredDist = dist;
+          newlyEnteredTarget = { kind: 'employee', employee: emp };
+        }
       }
     }
 
-    if (closestId !== lastNearbyRef.current) {
-      lastNearbyRef.current = closestId;
-      onNearbyChange(closestId);
+    for (const npc of BACKGROUND_NPCS) {
+      const live = npcPositionsRef.current[npc.id];
+      const nx = live ? live.x : npc.position[0];
+      const nz = live ? live.z : npc.position[2];
+      const dx = playerPosRef.current.x - nx;
+      const dz = playerPosRef.current.z - nz;
+      const dist = Math.hypot(dx, dz);
+      if (dist < NPC_NEARBY_THRESHOLD && dist < closestDist) {
+        closestDist = dist;
+        closestTarget = { kind: 'npc', npc };
+      }
+
+      const greetKey = `npc:${npc.id}`;
+      if (insideGreetingRadiusRef.current.has(greetKey)) {
+        if (dist > GREETING_EXIT_RADIUS) {
+          insideGreetingRadiusRef.current.delete(greetKey);
+        }
+      } else if (dist <= GREETING_ENTER_RADIUS) {
+        insideGreetingRadiusRef.current.add(greetKey);
+        if (dist < newlyEnteredDist) {
+          newlyEnteredDist = dist;
+          newlyEnteredTarget = { kind: 'npc', npc };
+        }
+      }
+    }
+
+    const nextKey = closestTarget
+      ? closestTarget.kind === 'employee'
+        ? `employee:${closestTarget.employee.id}`
+        : `npc:${closestTarget.npc.id}`
+      : null;
+
+    if (nextKey !== lastNearbyKeyRef.current) {
+      lastNearbyKeyRef.current = nextKey;
+      onNearbyChange(closestTarget);
+    }
+
+    if (newlyEnteredTarget) {
+      onProximityGreet(newlyEnteredTarget);
     }
   });
 

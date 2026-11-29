@@ -7,6 +7,7 @@ export const EMPLOYEES: Record<EmployeeId, EmployeeProfile> = {
     role: 'Project Manager',
     label: 'Sarah — Project Manager',
     initials: 'SP',
+    gender: 'female',
     accentHex: '#2563EB',
     position: [3.35, 0, -1.65],
     rotationY: -0.58,
@@ -24,6 +25,7 @@ export const EMPLOYEES: Record<EmployeeId, EmployeeProfile> = {
     role: 'Senior Systems Engineer',
     label: 'David — Senior Systems Engineer',
     initials: 'DS',
+    gender: 'male',
     accentHex: '#0F766E',
     position: [-3.45, 0, 2.05],
     rotationY: 0.72,
@@ -35,6 +37,26 @@ export const EMPLOYEES: Record<EmployeeId, EmployeeProfile> = {
       'What fixes do you recommend?',
     ],
   },
+  chloe: {
+    id: 'chloe',
+    name: 'Chloe',
+    role: 'Product Owner',
+    label: 'Chloe — Product Owner',
+    initials: 'CP',
+    gender: 'female',
+    accentHex: '#0D9488',
+    position: [6.15, 0, 0.1],
+    rotationY: -Math.PI / 2,
+    initialGreeting:
+      "Welcome to Day 2! Yesterday you helped pinpoint the client portal bottlenecks—today we're finalizing our Q4 Sprint Backlog. Ask me about our top user stories, sprint capacity, and acceptance criteria, then submit your Sprint Backlog summary below!",
+    quickPrompts: [
+      'What are the top user stories for this sprint?',
+      'How should we prioritize P0 vs P1 scope?',
+      'What acceptance criteria do you need?',
+    ],
+  },
 };
 
 export const EMPLOYEE_LIST: EmployeeProfile[] = [EMPLOYEES.sarah, EMPLOYEES.david];
+export const CHLOE_PROFILE: EmployeeProfile = EMPLOYEES.chloe;
+
