@@ -9,6 +9,7 @@ import {
   isSpeechCurrentlySpeaking,
   speakGreeting,
 } from './scene/voiceGreeting';
+import { evaluateInternSubmission, requestEmployeeChatReply } from './services/officeAi';
 import type {
   AmbientToastMessage,
   BackgroundNpcProfile,
@@ -112,6 +113,7 @@ export default function App() {
       accentHex,
       gender,
       pitch,
+      interrupt = false,
       text,
     }: {
       speakerId: string;
@@ -120,6 +122,7 @@ export default function App() {
       accentHex: string;
       gender: 'female' | 'male';
       pitch?: number;
+      interrupt?: boolean;
       text: string;
     }) => {
       if (subtitleTimerRef.current !== null) {
@@ -146,6 +149,7 @@ export default function App() {
         text,
         pitch,
         muted: voiceMutedRef.current,
+        interrupt,
         onFinish: () => {
           if (subtitleTimerRef.current !== null) {
             window.clearTimeout(subtitleTimerRef.current);
@@ -347,24 +351,15 @@ export default function App() {
       setChatError(null);
 
       try {
-        const res = await fetch('/api/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            employeeId: activeEmployeeId,
-            messages: nextMessages.map((m) => ({ role: m.role, text: m.text })),
-          }),
-        });
-
-        const data = (await res.json()) as { reply?: string; error?: string };
-        if (!res.ok || !data.reply) {
-          throw new Error(data.error || 'Unable to get a response right now.');
-        }
+        const result = await requestEmployeeChatReply(
+          activeEmployeeId,
+          nextMessages.map((m) => ({ role: m.role, text: m.text })),
+        );
 
         const replyMessage: ChatMessage = {
           id: `${activeEmployeeId}-m-${Date.now()}`,
           role: 'model',
-          text: data.reply,
+          text: result.reply,
           timestamp: formatTime(),
         };
 
@@ -373,19 +368,18 @@ export default function App() {
           [activeEmployeeId]: [...prev[activeEmployeeId], replyMessage],
         }));
 
-        if (activeEmployeeId === 'chloe') {
-          showSpokenSubtitle({
-            speakerId: 'chloe',
-            speakerName: CHLOE_PROFILE.name,
-            speakerRole: CHLOE_PROFILE.role,
-            accentHex: CHLOE_PROFILE.accentHex,
-            gender: 'female',
-            pitch: 1.07,
-            text: data.reply,
-          });
-        }
-      } catch (err) {
-        setChatError(err instanceof Error ? err.message : 'Network error sending message.');
+        const empProfile = EMPLOYEES[activeEmployeeId];
+        const voiceCfg = getEmployeeVoiceConfig(activeEmployeeId);
+        showSpokenSubtitle({
+          speakerId: activeEmployeeId,
+          speakerName: empProfile.name,
+          speakerRole: empProfile.role,
+          accentHex: empProfile.accentHex,
+          gender: empProfile.gender,
+          pitch: voiceCfg.pitch,
+          interrupt: true,
+          text: result.reply,
+        });
       } finally {
         setIsSending(false);
       }
@@ -401,28 +395,12 @@ export default function App() {
       setPlanError(null);
 
       try {
-        const res = await fetch('/api/evaluate-plan', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ planText, day: targetDay }),
-        });
+        const result = await evaluateInternSubmission(planText, targetDay);
 
-        const data = (await res.json()) as {
-          passed?: boolean;
-          score?: number;
-          feedback?: string;
-          error?: string;
-        };
-
-        if (!res.ok || typeof data.passed !== 'boolean') {
-          throw new Error(data.error || 'Unable to evaluate submission.');
-        }
-
-        const defaultPassScore = targetDay === 2 ? 96 : 95;
         const resultObj: PlanEvaluationResult = {
-          passed: data.passed,
-          score: data.score ?? (data.passed ? defaultPassScore : 50),
-          feedback: data.feedback ?? '',
+          passed: result.passed,
+          score: result.score,
+          feedback: result.feedback,
           submittedPlan: planText,
         };
 
@@ -432,7 +410,7 @@ export default function App() {
           setDay1PlanResult(resultObj);
         }
 
-        const feedbackLine = data.passed
+        const feedbackLine = result.passed
           ? `Task Completed! Score: ${resultObj.score}/100 — ${resultObj.feedback}`
           : `I reviewed your draft (${resultObj.score}/100): ${resultObj.feedback}`;
 
@@ -447,19 +425,18 @@ export default function App() {
           [targetEmployeeId]: [...prev[targetEmployeeId], noteMessage],
         }));
 
-        if (targetDay === 2) {
-          showSpokenSubtitle({
-            speakerId: 'chloe',
-            speakerName: CHLOE_PROFILE.name,
-            speakerRole: CHLOE_PROFILE.role,
-            accentHex: CHLOE_PROFILE.accentHex,
-            gender: 'female',
-            pitch: 1.07,
-            text: feedbackLine,
-          });
-        }
-      } catch (err) {
-        setPlanError(err instanceof Error ? err.message : 'Failed to submit for evaluation.');
+        const targetProfile = EMPLOYEES[targetEmployeeId];
+        const voiceCfg = getEmployeeVoiceConfig(targetEmployeeId);
+        showSpokenSubtitle({
+          speakerId: targetEmployeeId,
+          speakerName: targetProfile.name,
+          speakerRole: targetProfile.role,
+          accentHex: targetProfile.accentHex,
+          gender: targetProfile.gender,
+          pitch: voiceCfg.pitch,
+          interrupt: true,
+          text: feedbackLine,
+        });
       } finally {
         setIsEvaluatingPlan(false);
       }

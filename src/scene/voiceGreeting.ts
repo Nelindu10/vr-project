@@ -86,6 +86,7 @@ export interface SpeakGreetingParams {
   pitch?: number;
   rate?: number;
   muted?: boolean;
+  interrupt?: boolean;
   onFinish?: () => void;
 }
 
@@ -106,6 +107,13 @@ export function getEmployeeVoiceConfig(employeeId: EmployeeId): {
       gender: 'female',
       pitch: 1.08,
       text: SARAH_GREETING_LINE,
+    };
+  }
+  if (employeeId === 'chloe') {
+    return {
+      gender: 'female',
+      pitch: 1.07,
+      text: "Hey! Welcome to Day 2—whenever you're ready, let's prioritize our Q4 Sprint Backlog together.",
     };
   }
   return {
@@ -132,6 +140,7 @@ export function speakGreeting({
   pitch,
   rate = 1.01,
   muted = false,
+  interrupt = false,
   onFinish,
 }: SpeakGreetingParams): { startedSpeech: boolean; fallbackMs: number } {
   const estimatedMs = Math.min(6200, Math.max(3600, text.length * 62 + 900));
@@ -140,9 +149,13 @@ export function speakGreeting({
     return { startedSpeech: false, fallbackMs: estimatedMs };
   }
 
-  // Never interrupt active speech
+  // Never interrupt active speech unless explicitly requested by a direct AI chat reply
   if (window.speechSynthesis.speaking) {
-    return { startedSpeech: false, fallbackMs: 0 };
+    if (interrupt) {
+      window.speechSynthesis.cancel();
+    } else {
+      return { startedSpeech: false, fallbackMs: 0 };
+    }
   }
 
   try {
